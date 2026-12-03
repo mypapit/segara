@@ -8,6 +8,7 @@ use Segara\Config;
 use Segara\Media\MediaRepository;
 use Segara\Menus\MenuRepository;
 use Segara\Support\Html;
+use Segara\View\Links;
 
 final class BlockRenderer
 {
@@ -76,7 +77,7 @@ final class BlockRenderer
         if (!is_string($menuId) || $menuId === '') {
             return '';
         }
-        $items = $this->menus->navigation($menuId);
+        $items = $this->menus->navigation($menuId, new Links($this->config));
         if (count($items) === 0) {
             return '';
         }

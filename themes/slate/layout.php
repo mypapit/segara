@@ -10,6 +10,7 @@ use Segara\Support\Html;
  * @var int $sidebars
  * @var string $language
  * @var string $siteName
+ * @var string|null $title The content page's heading, when present.
  * @var string $site_tagline
  * @var string $description
  * @var string $basePath
@@ -42,7 +43,11 @@ use Segara\Support\Html;
 <?php if ($isHome): ?>
 <section class="jumbotron">
     <div class="jumbotron__inner">
-        <h1 class="jumbotron__title"><?= Html::escape($siteName) ?></h1>
+        <?php if (isset($title)): ?>
+            <p class="jumbotron__title"><?= Html::escape($siteName) ?></p>
+        <?php else: ?>
+            <h1 class="jumbotron__title"><?= Html::escape($siteName) ?></h1>
+        <?php endif; ?>
         <?php if ($site_tagline !== ''): ?>
             <p class="jumbotron__tagline"><?= Html::escape($site_tagline) ?></p>
         <?php endif; ?>

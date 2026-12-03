@@ -20,7 +20,7 @@ require $projectRoot . '/vendor/autoload.php';
 $options = getopt('', ['public:', 'help']);
 if (isset($options['help'])) {
     echo "Usage: php bin/rebuild-public-files [--public=PATH]\n";
-    echo "Regenerate sitemap.xml, robots.txt, and llms.txt from published pages.\n";
+    echo "Export static snapshots of sitemap.xml, robots.txt, and llms.txt from published pages.\n";
     exit(0);
 }
 if ($options === false) {

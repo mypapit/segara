@@ -8,9 +8,9 @@ use Segara\Support\Html;
  *
  * @var array{id: string, title: string, slug: string, body_markdown: string, description: string, state: string, schema_type: string, author_id: ?string, author_name: string, published_at: ?string, created_at: string, updated_at: string, revision: int, placement: string, password_hash: ?string, buttons_json: string, video_path: ?string, tags: list<string>} $page
  * @var bool $featured
- * @var string $basePath
+ * @var \Segara\View\Links $links
  */
-$url = $basePath . '/' . $page['slug'];
+$url = $links->pagePath($page['slug']);
 $stamp = strtotime((string) ($page['published_at'] ?? $page['created_at']));
 $tags = array_slice($page['tags'], 0, 3);
 ?>

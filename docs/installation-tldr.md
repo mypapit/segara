@@ -105,6 +105,9 @@ server {
     index index.php;
     client_max_body_size 8m;
 
+    location ~ ^/(?:robots\.txt|sitemap\.xml|llms\.txt|rss\.xml)$ {
+        rewrite ^ /index.php last;
+    }
     location / { try_files $uri $uri/ /index.php?$query_string; }
     location ~ \.php$ {
         try_files $uri =404;
@@ -133,17 +136,18 @@ sudo nginx -t && sudo systemctl reload nginx
 If another server already owns port 80 on that address, keep Segara HTTPS-only
 on 443 as above and add no `listen 80` block.
 
-## 10. Regenerate the public files
+## 10. Configure pretty URLs and live indexes
 
-```sh
-cd "$DST" && php bin/rebuild-public-files --public="$DST/public_html"
-```
+Follow the [pretty URL deployment guide](../deploy/pretty-urls.md) for the
+`pretty_urls` setting and instructions for replacing old static exports.
 
 ## 11. Test from the server
 
 ```sh
 curl -sk https://segara.lan/                        # HTTP 200
 curl -sk https://segara.lan/admin.php?action=login  # HTTP 200
+curl -sk https://segara.lan/sitemap.xml             # HTTP 200
+curl -sk https://segara.lan/llms.txt                # HTTP 200
 curl -sk -o /dev/null -w '%{http_code}\n' \
   https://segara.lan/store/segara.sqlite            # 404
 ```

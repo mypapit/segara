@@ -106,9 +106,7 @@ final class Renderer
             'content' => $content,
             'head' => $this->render('shared', 'head', ['metadata' => $metadata]),
             'theme' => $theme,
-            // The layout wraps home, page and error output, and a theme may want a
-            // band above the column on the home page only. Passing the template
-            // name would leak the renderer's vocabulary; a boolean does not.
+            // The configured homepage can opt in even when it uses the page template.
             'isHome' => $template === 'home',
             'themeVersion' => $this->themeVersion($theme),
             'sidebars' => $this->themes->info($theme)['sidebars'],
@@ -231,6 +229,9 @@ final class Renderer
         ];
         if ($template === 'error') {
             $values['robots'] = 'noindex, nofollow';
+        }
+        if (isset($data['page_slug'])) {
+            $values['page_slug'] = $data['page_slug'];
         }
         $description = $data['description'] ?? null;
         if (is_string($description) && $description !== '') {

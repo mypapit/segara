@@ -11,6 +11,7 @@ final class Config
     private function __construct(
         public readonly string $baseUrl,
         public readonly string $basePath,
+        public readonly bool $prettyUrls,
         public readonly string $environment,
         public readonly int $sessionIdleTimeout,
         public readonly int $sessionAbsoluteTimeout,
@@ -37,6 +38,10 @@ final class Config
         if (!is_bool($cacheEnabled)) {
             throw new InvalidArgumentException('cache.enabled must be a boolean.');
         }
+        $prettyUrls = array_key_exists('pretty_urls', $values) ? $values['pretty_urls'] : true;
+        if (!is_bool($prettyUrls)) {
+            throw new InvalidArgumentException('pretty_urls must be a boolean.');
+        }
 
         [$captchaProvider, $captchaSiteKey, $captchaSecretKey] = self::captcha($values);
         $auth = self::arrayValue($values, 'auth');
@@ -50,6 +55,7 @@ final class Config
         return new self(
             self::canonicalOrigin($values['base_url'] ?? null),
             self::basePath($values['base_path'] ?? ''),
+            $prettyUrls,
             self::environment($values['environment'] ?? 'production'),
             $idleTimeout,
             $absoluteTimeout,

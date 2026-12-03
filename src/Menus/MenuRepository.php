@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use PDO;
 use RuntimeException;
 use Segara\Pages\LocalResource;
+use Segara\View\Links;
 
 /**
  * @phpstan-type Menu array{id: string, name: string, created_at: string, updated_at: string}
@@ -320,7 +321,7 @@ final class MenuRepository
      *
      * @return list<NavItem>
      */
-    public function navigation(string $menuId): array
+    public function navigation(string $menuId, ?Links $links = null): array
     {
         $menuId = $this->id($menuId, 'Menu');
         $statement = $this->pdo->prepare(
@@ -341,7 +342,7 @@ final class MenuRepository
                 if (!is_string($slug) || $state !== 'published') {
                     continue;
                 }
-                $url = '/' . $slug;
+                $url = $links?->pagePath($slug) ?? '/' . $slug;
             } else {
                 $url = $this->rowString($row, 'custom_url');
             }

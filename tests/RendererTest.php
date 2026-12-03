@@ -92,6 +92,24 @@ final class RendererTest extends TestCase
         }
     }
 
+    public function testPageLinksAndCanonicalMetadataHonorQueryModeUnderAMount(): void
+    {
+        $config = Config::fromArray([
+            'base_url' => 'https://example.test',
+            'base_path' => '/segara',
+            'pretty_urls' => false,
+        ]);
+        $links = new Links($config);
+        self::assertSame('/segara/index.php?page=guide', $links->pagePath('guide'));
+        self::assertSame('/segara/guide', (new Links($this->config()))->pagePath('guide'));
+        $metadata = Metadata::fromArray($config, [
+            'title' => 'Guide',
+            'site_name' => 'Segara',
+            'page_slug' => 'guide',
+        ])->headData();
+        self::assertSame('https://example.test/segara/index.php?page=guide', $metadata['canonical']);
+    }
+
     #[DataProvider('invalidPaths')]
     public function testLinksRejectExternalAndTraversalPaths(string $path): void
     {

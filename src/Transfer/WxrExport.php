@@ -8,6 +8,7 @@ use Segara\Config;
 use Segara\Feeds\Xml;
 use Segara\Pages\PageRepository;
 use Segara\Support\Slug;
+use Segara\View\Links;
 
 /**
  * Serialise pages, tags, and authors into WordPress eXtended RSS 1.2.
@@ -18,10 +19,13 @@ use Segara\Support\Slug;
  */
 final class WxrExport
 {
+    private readonly Links $links;
+
     public function __construct(
-        private readonly Config $config,
+        Config $config,
         private readonly PageRepository $pages,
     ) {
+        $this->links = new Links($config);
     }
 
     public function export(): string
@@ -43,13 +47,13 @@ final class WxrExport
             ->attribute('xmlns:wp', 'http://wordpress.org/export/1.2/');
         $xml->start('channel');
         $xml->element('title', 'Segara');
-        $xml->element('link', $this->url('/'));
+        $xml->element('link', $this->links->url());
         $xml->element('description', 'Segara content export');
         $xml->element('pubDate', gmdate(DATE_RSS));
         $xml->element('language', 'en');
         $xml->element('wxr_version', '1.2');
-        $xml->element('wp:base_site_url', $this->url('/'));
-        $xml->element('wp:base_blog_url', $this->url('/'));
+        $xml->element('wp:base_site_url', $this->links->url());
+        $xml->element('wp:base_blog_url', $this->links->url());
 
         foreach ($this->authors($pages) as $author) {
             $xml->start('wp:author');
@@ -84,7 +88,7 @@ final class WxrExport
         $status = $page['state'] === 'published' ? 'publish' : 'draft';
         $xml->start('item');
         $xml->element('title', $page['title']);
-        $xml->element('link', $this->url('/' . $page['slug']));
+        $xml->element('link', $this->links->pageUrl($page['slug']));
         $xml->element('pubDate', $this->rssDate($page['published_at'] ?? $page['created_at']));
         $xml->element('dc:creator', $page['author_name']);
         $xml->start('guid')->attribute('isPermaLink', 'false')->text('segara-' . $page['id'])->end();
@@ -169,11 +173,6 @@ final class WxrExport
         $slug = Slug::fromTitle($author);
 
         return $slug === '' ? 'author' : $slug;
-    }
-
-    private function url(string $path): string
-    {
-        return $this->config->baseUrl . $this->config->basePath . $path;
     }
 
     private function rssDate(string $iso): string

@@ -5,13 +5,14 @@ HTTPS, including the first admin account.
 
 | File | Purpose |
 |---|---|
-| `install.sh` | One-command app deployment (copy, config, store, admin, permissions, public files) |
+| `install.sh` | One-command app deployment (copy, config, store, admin, permissions) |
 | `nginx-php-fpm.conf` | nginx + PHP-FPM vhost template |
 | `apache-vhost.conf` | Apache vhost template (alternative to nginx) |
 | `security.md` | Denying web access to `store/`, `uploads/` and `settings/` (nginx + Apache) |
 | `apache-data-deny.htaccess` | App-root `.htaccess` guard, installed by `install.sh` (Apache, shared hosting) |
 | `apache-dir-deny.htaccess` | `store/` and `uploads/` guard, installed by `install.sh` |
 | `nginx.md` | Step-by-step guide: deploy Segara on nginx with HTTPS |
+| `pretty-urls.md` | Pretty URLs, query fallback, and live index routing for deployment agents |
 | `first-admin.md` | Create the first admin account and reach the admin UI |
 
 ## Quick start
@@ -59,8 +60,8 @@ Each one surfaced during a real install and is fixed in the tree.
 
 3. **Docroot rename** — handled. The canonical docroot is `public/`, while shared
    hosting usually expects `public_html/`. `install.sh` performs the rename, and
-   `bin/check-environment --public=PATH` matches
-   `bin/rebuild-public-files --public=PATH`, so both tools stay correct after it.
+   `bin/check-environment --public=PATH` checks the renamed document root.
+   The front controller serves the live public indexes from either layout.
 
 4. **Data one typo away from the web** — hardened. `store/` and `uploads/` sit
    outside the document root, so nothing leaks while `root` or `DocumentRoot`

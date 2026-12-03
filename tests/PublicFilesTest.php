@@ -62,8 +62,7 @@ final class PublicFilesTest extends TestCase
         self::assertContains('https://example.test/about', $urls);
 
         $robots = $this->read('robots.txt');
-        self::assertStringContainsString('Sitemap: https://example.test/sitemap.xml', $robots);
-        self::assertStringContainsString('Disallow: /admin', $robots);
+        self::assertSame("User-agent: *\n\nSitemap: https://example.test/sitemap.xml\n", $robots);
 
         $llms = $this->read('llms.txt');
         self::assertStringContainsString('https://example.test/about', $llms);
@@ -81,11 +80,13 @@ final class PublicFilesTest extends TestCase
         ]);
 
         $this->service()->rebuild();
-        $sitemap = $this->read('sitemap.xml');
-        self::assertStringContainsString('/live', $sitemap);
-        self::assertStringNotContainsString('draft-page', $sitemap);
-        self::assertStringNotContainsString('trash-page', $sitemap);
-        self::assertStringNotContainsString('private-page', $sitemap);
+        foreach (['sitemap.xml', 'llms.txt'] as $name) {
+            $content = $this->read($name);
+            self::assertStringContainsString('/live', $content);
+            self::assertStringNotContainsString('draft-page', $content);
+            self::assertStringNotContainsString('trash-page', $content);
+            self::assertStringNotContainsString('private-page', $content);
+        }
     }
 
     public function testReplacesExistingFilesWithoutLeavingTempFiles(): void
@@ -105,7 +106,7 @@ final class PublicFilesTest extends TestCase
 
         $this->service('https://example.test', '/segara')->rebuild();
         self::assertStringContainsString('https://example.test/segara/about', $this->read('sitemap.xml'));
-        self::assertStringContainsString('Disallow: /segara/admin', $this->read('robots.txt'));
+        self::assertSame("User-agent: *\n\nSitemap: https://example.test/segara/sitemap.xml\n", $this->read('robots.txt'));
     }
 
     public function testLlmsEscapesBracketsInTitles(): void

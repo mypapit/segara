@@ -42,7 +42,7 @@
                             <li class="doc-row">
                                 <a class="doc-link" href="{sm:loc}"><xsl:value-of select="sm:loc"/></a>
                                 <xsl:if test="sm:lastmod">
-                                    <time class="doc-date" datetime="{sm:lastmod}"><xsl:value-of select="sm:lastmod"/></time>
+                                    <time class="doc-date" datetime="{sm:lastmod}"><xsl:value-of select="substring(sm:lastmod, 1, 10)"/></time>
                                 </xsl:if>
                             </li>
                         </xsl:for-each>

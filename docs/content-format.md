@@ -46,11 +46,13 @@ under those directories.
 
 - `/rss.xml` — the newest 20 published pages, with featured-media enclosures.
 - `/sitemap.xml` — canonical published URLs plus the home page.
-- `/robots.txt` — disallows admin paths and points to the sitemap.
+- `/robots.txt` — points crawlers to the sitemap.
 - `/llms.txt` — a Markdown index of published pages for LLM discovery.
 
-Regenerate the sitemap/robots/llms after bulk changes with
-`php bin/rebuild-public-files`.
+The sitemap and `llms.txt` read the current published pages on each request.
+Publishing, editing, changing a slug, and removing a page from public view
+take effect on the next request. To export static copies, run
+`php bin/rebuild-public-files --public=/path/to/export`.
 
 ### The browser view of the XML
 

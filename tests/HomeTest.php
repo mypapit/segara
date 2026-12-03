@@ -8,6 +8,7 @@ use PDO;
 use Segara\Config;
 use Segara\Pages\PageRepository;
 use Segara\PublicSite\HomeController;
+use Segara\Settings\SettingsRepository;
 use Segara\Storage\Database;
 use Segara\Storage\Migrator;
 use Segara\View\Renderer;
@@ -96,6 +97,42 @@ final class HomeTest extends TestCase
 
         self::assertSame(200, $response->status());
         self::assertStringContainsString('<h1>The Homepage</h1>', $response->body());
+    }
+
+    public function testSlateShowsItsHeroOnBothHomepageModes(): void
+    {
+        $settings = new SettingsRepository($this->pdo);
+        $settings->setMany([
+            'theme' => 'slate',
+            'site_name' => 'Segara & Co.',
+            'site_tagline' => 'Field notes',
+            'site_description' => 'A collection of field notes.',
+        ]);
+        $config = Config::fromArray(['base_url' => 'https://example.test']);
+        $renderer = new Renderer($config, null, $settings);
+        $home = new HomeController($config, $this->pages, $renderer);
+        $page = $this->createPublished('Welcome', 'home', '2026-01-01T00:00:00Z');
+
+        $stream = $home->index()->body();
+        self::assertStringContainsString('<h1 class="jumbotron__title">Segara &amp; Co.</h1>', $stream);
+        self::assertStringContainsString('Latest pages', $stream);
+
+        $this->setHomepage($page['id']);
+
+        $homepage = $home->index()->body();
+        self::assertStringContainsString('<p class="jumbotron__title">Segara &amp; Co.</p>', $homepage);
+        self::assertStringContainsString('<p class="jumbotron__tagline">Field notes</p>', $homepage);
+        self::assertStringContainsString('<p class="jumbotron__lead">A collection of field notes.</p>', $homepage);
+        self::assertStringContainsString('<h1>Welcome</h1>', $homepage);
+        self::assertStringNotContainsString('Latest pages', $homepage);
+
+        $article = $renderer->render('slate', 'page', [
+            'title' => 'Welcome',
+            'body' => '',
+            'challenge' => false,
+            'csrfToken' => '',
+        ]);
+        self::assertStringNotContainsString('class="jumbotron"', $article);
     }
 
     public function testConfiguredHomepageFallsBackToStreamWhenNotPublished(): void

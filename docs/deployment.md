@@ -45,12 +45,8 @@ Both route clean URLs through `index.php`, serve `admin.php` and `media.php`
 directly, deny hidden files, and never execute PHP under `documents/` or
 `videos/`.
 
-**Without clean-URL rewriting**, use the query fallback:
-
-```
-https://example.com/index.php?page=about
-https://example.com/index.php?page=about&preview=1
-```
+See the [pretty URL deployment guide](../deploy/pretty-urls.md) for the
+`pretty_urls` setting, query-style links, live indexes, and upgrade checks.
 
 ## 4. HTTPS and administration
 

@@ -66,9 +66,9 @@ Every HTML response carries JSON-LD using Schema.org types, plus Open Graph and 
 | Route | Contents |
 |---|---|
 | `/rss.xml` | Newest 20 published pages, with featured-media enclosures |
-| `/sitemap.xml` | Canonical published URLs plus the home page |
-| `/robots.txt` | Disallows admin paths, points at the sitemap |
-| `/llms.txt` | Markdown index of published pages for LLM discovery |
+| `/sitemap.xml` | Live index of canonical published URLs plus the home page |
+| `/robots.txt` | Points crawlers to the sitemap |
+| `/llms.txt` | Live Markdown index of published pages for LLM discovery |
 
 The public site ships no client-side JavaScript: navigation, previews, and the contact form all work without it.
 
@@ -111,7 +111,7 @@ Privileged work runs on the command line, not in the admin panel:
 | `bin/password-reset` | Reset an administrator password |
 | `bin/backup` / `bin/restore` | Archive and restore store, uploads, and settings (SHA-256 manifest, path-traversal and checksum checks) |
 | `bin/export-content` / `bin/import-content` | WXR export and import |
-| `bin/rebuild-public-files` | Regenerate `sitemap.xml`, `robots.txt`, `llms.txt` |
+| `bin/rebuild-public-files` | Export static copies of `sitemap.xml`, `robots.txt`, and `llms.txt` |
 | `bin/seed-blocks` | Seed default Quick Facts, RSS, and copyright blocks; refuses if any block exists |
 | `bin/benchmark` | Timing run against the render pipeline |
 
@@ -210,17 +210,15 @@ Overrides: `SEGARA_SRC`, `SEGARA_DST`, `SEGARA_DOCROOT`, `SEGARA_WEB_USER`, `SEG
    nginx -t && systemctl reload nginx
    ```
 
-8. **Regenerate the public metadata files.**
-
-   ```sh
-   cd "$DST" && php bin/rebuild-public-files --public="$DST/public_html"
-   ```
+8. **Choose a URL style.** Pretty URLs are enabled by default. Follow the [pretty URL deployment guide](deploy/pretty-urls.md) to configure rewrites or choose `/index.php?page=slug` links. The same routing serves the live public indexes.
 
 9. **Verify.**
 
    ```sh
    curl -sk https://segara.lan/                        # HTTP 200
    curl -sk https://segara.lan/admin.php?action=login  # HTTP 200
+   curl -sk https://segara.lan/sitemap.xml             # HTTP 200
+   curl -sk https://segara.lan/llms.txt                # HTTP 200
    curl -sk https://segara.lan/store/segara.sqlite     # HTTP 404
    ```
 

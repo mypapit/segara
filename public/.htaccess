@@ -1,18 +1,19 @@
 # Segara CMS — public/.htaccess (Apache, for shared hosting without a vhost)
-# Clean URLs route through index.php; real files (admin.php, media.php, assets)
-# are served directly. If mod_rewrite is unavailable, use the query fallback:
-#   /index.php?page=slug   (also /index.php?page=slug&preview=1)
+# See deploy/pretty-urls.md for PHP settings and shared-hosting instructions.
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # Route public indexes to PHP even if old static exports still exist.
+    RewriteRule ^(?:robots\.txt|sitemap\.xml|llms\.txt|rss\.xml)$ index.php [END]
+
     # Serve real files and directories as-is.
     RewriteCond %{REQUEST_FILENAME} -f [OR]
     RewriteCond %{REQUEST_FILENAME} -d
-    RewriteRule ^ - [L]
+    RewriteRule ^ - [END]
 
     # Everything else through the public front controller.
-    RewriteRule ^ index.php [L]
+    RewriteRule ^ index.php [END]
 </IfModule>
 
 # Never serve hidden files.
@@ -22,5 +23,5 @@
     </FilesMatch>
 </IfModule>
 
-# Disable directory listings.
-Options -Indexes
+# Disable listings and extension negotiation before page routing.
+Options -Indexes -MultiViews

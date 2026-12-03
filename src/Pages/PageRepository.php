@@ -331,6 +331,32 @@ final class PageRepository
         return $pages;
     }
 
+    /** @return list<array{slug: string, title: string, description: string, updated_at: string}> */
+    public function listPublishedIndex(): array
+    {
+        $rows = $this->pdo->query(
+            "SELECT slug, title, description, updated_at FROM pages WHERE state = 'published' "
+            . 'ORDER BY published_at DESC, id ASC LIMIT 10000'
+        );
+        if ($rows === false) {
+            throw new RuntimeException('Unable to read the published page index.');
+        }
+        $entries = [];
+        while (($row = $rows->fetch()) !== false) {
+            if (!is_array($row)) {
+                throw new RuntimeException('Page row has an invalid storage type.');
+            }
+            $entries[] = [
+                'slug' => $this->rowString($row, 'slug'),
+                'title' => $this->rowString($row, 'title'),
+                'description' => $this->rowString($row, 'description'),
+                'updated_at' => $this->rowString($row, 'updated_at'),
+            ];
+        }
+
+        return $entries;
+    }
+
     /** @return list<Page> */
     public function listAll(): array
     {

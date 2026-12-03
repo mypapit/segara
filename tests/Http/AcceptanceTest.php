@@ -156,6 +156,71 @@ final class AcceptanceTest extends TestCase
         self::assertStringNotContainsString('Feed Draft', $response['body']);
     }
 
+    public function testLiveIndexesFollowPublicationEditsAndUnpublishing(): void
+    {
+        $robots = self::request('GET', '/robots.txt');
+        self::assertSame(200, $robots['status']);
+        self::assertSame("User-agent: *\n\nSitemap: " . self::$baseUrl . "/sitemap.xml\n", $robots['body']);
+        $pages = new PageRepository(Database::connect(self::$root . '/store/segara.sqlite'));
+        $page = $pages->create(['title' => 'Live Index Test', 'slug' => 'live-index-test', 'state' => 'draft']);
+        foreach (['/sitemap.xml', '/llms.txt'] as $path) {
+            self::assertStringNotContainsString('/live-index-test', self::request('GET', $path)['body']);
+        }
+
+        $page = $pages->update($page['id'], $page['revision'], ['state' => 'published']);
+        foreach (['/sitemap.xml', '/llms.txt'] as $path) {
+            $response = self::request('GET', $path);
+            self::assertSame(200, $response['status']);
+            self::assertSame('no-store', $response['headers']['cache-control'] ?? '');
+            self::assertStringContainsString(self::$baseUrl . '/live-index-test', $response['body']);
+        }
+
+        $page = $pages->update($page['id'], $page['revision'], [
+            'title' => 'Updated Index Test',
+            'slug' => 'updated-index-test',
+            'description' => 'Updated summary.',
+        ]);
+        $sitemap = self::request('GET', '/sitemap.xml')['body'];
+        $llms = self::request('GET', '/llms.txt')['body'];
+        self::assertStringContainsString('<loc>' . self::$baseUrl . '/updated-index-test</loc>', $sitemap);
+        self::assertStringContainsString('[Updated Index Test](' . self::$baseUrl . '/updated-index-test): Updated summary.', $llms);
+        self::assertStringNotContainsString('/live-index-test', $sitemap . $llms);
+
+        $pages->update($page['id'], $page['revision'], ['state' => 'draft']);
+        foreach (['/sitemap.xml', '/llms.txt'] as $path) {
+            self::assertStringNotContainsString('/updated-index-test', self::request('GET', $path)['body']);
+        }
+    }
+
+    public function testQueryFallbackAndCanonicalUrlFollowTheConfig(): void
+    {
+        self::seedPage(['title' => 'URL Mode Sample', 'slug' => 'url-mode-sample', 'placement' => 'home']);
+        $fallback = '/index.php?page=url-mode-sample';
+        $pretty = self::request('GET', $fallback);
+        self::assertSame(200, $pretty['status']);
+        self::assertStringContainsString('rel="canonical" href="' . self::$baseUrl . '/url-mode-sample"', $pretty['body']);
+
+        $configFile = self::$root . '/settings/config.php';
+        $original = file_get_contents($configFile);
+        self::assertIsString($original);
+        $config = require $configFile;
+        $config['pretty_urls'] = false;
+        try {
+            file_put_contents($configFile, '<?php return ' . var_export($config, true) . ';');
+            $home = self::request('GET', '/');
+            self::assertStringContainsString('href="' . $fallback . '"', $home['body']);
+            $page = self::request('GET', $fallback);
+            self::assertSame(200, $page['status']);
+            self::assertStringContainsString('rel="canonical" href="' . self::$baseUrl . $fallback . '"', $page['body']);
+            foreach (['/sitemap.xml', '/llms.txt', '/rss.xml'] as $path) {
+                self::assertStringContainsString(self::$baseUrl . $fallback, self::request('GET', $path)['body']);
+            }
+            self::assertSame(404, self::request('GET', '/index.php?page=missing-url-mode-sample')['status']);
+        } finally {
+            file_put_contents($configFile, $original);
+        }
+    }
+
     public function testContactFormSubmitsAndRejectsBadCsrf(): void
     {
         self::seedPage(['title' => 'Contact Page', 'slug' => 'contact-page', 'state' => 'published', 'show_contact_form' => 1]);

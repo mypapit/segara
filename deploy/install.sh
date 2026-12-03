@@ -5,7 +5,7 @@ set -euo pipefail
 #
 # Deploys the source tree into a document-root layout, writes
 # settings/config.php, creates the store and the first administrator, fixes
-# web-server ownership, and regenerates sitemap/robots/llms.
+# web-server ownership, and uses the live sitemap/robots/llms endpoints.
 #
 # Certificate + nginx vhost + /etc/hosts are separate — see deploy/nginx.md.
 #
@@ -56,6 +56,7 @@ rsync -a \
     --exclude='phpstan.neon' --exclude='psalm.xml' --exclude='phpunit.xml' \
     --exclude='.phpunit.result.cache' \
     --exclude='code.html' --exclude='screen.png' \
+    --exclude='/public/robots.txt' --exclude='/public/sitemap.xml' --exclude='/public/llms.txt' \
     "$SRC/" "$DST/"
 
 # 2. Document root: the canonical source dir is public/.
@@ -82,6 +83,7 @@ declare(strict_types=1);
 return [
     'base_url' => '$BASE_URL',
     'base_path' => '',
+    'pretty_urls' => true,
     'environment' => 'production',
     'session' => [
         'idle_timeout' => 1800,
@@ -140,9 +142,6 @@ if [[ "${SEGARA_APACHE_GUARDS:-1}" == "1" ]]; then
     install -m 0644 "$SRC/deploy/apache-dir-deny.htaccess" "$DST/store/.htaccess"
     install -m 0644 "$SRC/deploy/apache-dir-deny.htaccess" "$DST/uploads/.htaccess"
 fi
-
-# 9. Public metadata (sitemap.xml, robots.txt, llms.txt).
-(cd "$DST" && php bin/rebuild-public-files --public="$DST/$DOCROOT")
 
 echo "==> App deployed to $DST (docroot: $DST/$DOCROOT)."
 echo "    Next: certificate + nginx vhost — follow deploy/nginx.md"

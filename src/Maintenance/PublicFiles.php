@@ -7,21 +7,42 @@ namespace Segara\Maintenance;
 use RuntimeException;
 use Segara\Config;
 use Segara\Feeds\Xml;
+use Segara\Http\Response;
 use Segara\Pages\PageRepository;
+use Segara\View\Links;
 
 /**
- * Regenerate the public metadata files — sitemap.xml, robots.txt, and
- * llms.txt — from the currently published pages only. Every write is an
- * atomic replace (temp file + rename) so a crash never leaves a half-written
- * file behind.
+ * Serve public metadata from the current published pages and export static copies on demand.
  */
 final class PublicFiles
 {
+    private readonly Links $links;
+
     public function __construct(
-        private readonly Config $config,
+        Config $config,
         private readonly PageRepository $pages,
-        private readonly string $publicRoot,
+        private readonly ?string $publicRoot = null,
     ) {
+        $this->links = new Links($config);
+    }
+
+    public function response(string $name): ?Response
+    {
+        $body = match ($name) {
+            'robots.txt' => $this->robots(),
+            'sitemap.xml' => $this->sitemap($this->publishedEntries()),
+            'llms.txt' => $this->llms($this->publishedEntries()),
+            default => null,
+        };
+        if ($body === null) {
+            return null;
+        }
+
+        return new Response(200, [
+            'Content-Type' => $name === 'sitemap.xml' ? 'application/xml; charset=UTF-8' : 'text/plain; charset=UTF-8',
+            'Cache-Control' => 'no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ], $body);
     }
 
     /** @return list<string> */
@@ -36,15 +57,14 @@ final class PublicFiles
     }
 
     /**
-     * @return list<array{path: string, url: string, lastmod: ?string, title: string, description: string}>
+     * @return list<array{url: string, lastmod: string, title: string, description: string}>
      */
     private function publishedEntries(): array
     {
         $entries = [];
-        foreach ($this->pages->listPublished(10000) as $page) {
+        foreach ($this->pages->listPublishedIndex() as $page) {
             $entries[] = [
-                'path' => '/' . $page['slug'],
-                'url' => $this->url('/' . $page['slug']),
+                'url' => $this->links->pageUrl($page['slug']),
                 'lastmod' => $page['updated_at'],
                 'title' => $page['title'],
                 'description' => $page['description'],
@@ -55,7 +75,7 @@ final class PublicFiles
     }
 
     /**
-     * @param list<array{path: string, url: string, lastmod: ?string, title: string, description: string}> $entries
+     * @param list<array{url: string, lastmod: string, title: string, description: string}> $entries
      */
     private function sitemap(array $entries): string
     {
@@ -63,13 +83,14 @@ final class PublicFiles
         $xml->stylesheet('sitemap-styles.xml');
         $xml->start('urlset')->attribute('xmlns', 'http://www.sitemaps.org/schemas/sitemap/0.9');
         $xml->start('url');
-        $xml->element('loc', $this->url('/'));
+        $xml->element('loc', $this->links->url());
         $xml->end();
         foreach ($entries as $entry) {
             $xml->start('url');
             $xml->element('loc', $entry['url']);
-            if ($entry['lastmod'] !== null) {
-                $xml->element('lastmod', $this->w3cDate($entry['lastmod']));
+            $timestamp = strtotime($entry['lastmod']);
+            if ($timestamp !== false) {
+                $xml->element('lastmod', gmdate('Y-m-d\TH:i:s\Z', $timestamp));
             }
             $xml->end();
         }
@@ -80,20 +101,11 @@ final class PublicFiles
 
     private function robots(): string
     {
-        $base = rtrim($this->config->basePath, '/');
-        $lines = [
-            'User-agent: *',
-            'Disallow: ' . $base . '/admin',
-            'Disallow: ' . $base . '/admin.php',
-            '',
-            'Sitemap: ' . $this->url('/sitemap.xml'),
-        ];
-
-        return implode("\n", $lines) . "\n";
+        return "User-agent: *\n\nSitemap: " . $this->links->url('/sitemap.xml') . "\n";
     }
 
     /**
-     * @param list<array{path: string, url: string, lastmod: ?string, title: string, description: string}> $entries
+     * @param list<array{url: string, lastmod: string, title: string, description: string}> $entries
      */
     private function llms(array $entries): string
     {
@@ -102,7 +114,7 @@ final class PublicFiles
             '',
             '> Latest published pages.',
             '',
-            '- [' . $this->linkText('Home') . '](' . $this->url('/') . ')',
+            '- [Home](' . $this->links->url() . ')',
         ];
         foreach ($entries as $entry) {
             $description = trim($entry['description']);
@@ -113,25 +125,16 @@ final class PublicFiles
         return implode("\n", $lines) . "\n";
     }
 
-    private function url(string $path): string
-    {
-        return $this->config->baseUrl . $this->config->basePath . $path;
-    }
-
     private function linkText(string $title): string
     {
         return str_replace(['[', ']'], ['\\[', '\\]'], $title);
     }
 
-    private function w3cDate(string $iso): string
-    {
-        $timestamp = strtotime($iso);
-
-        return $timestamp === false ? '' : date('Y-m-d', $timestamp);
-    }
-
     private function atomicWrite(string $name, string $content): void
     {
+        if ($this->publicRoot === null) {
+            throw new RuntimeException('A destination directory is required to export public files.');
+        }
         $path = rtrim($this->publicRoot, '/') . '/' . $name;
         $tmp = $path . '.tmp-' . bin2hex(random_bytes(6));
         if (file_put_contents($tmp, $content, LOCK_EX) === false) {

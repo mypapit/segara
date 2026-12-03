@@ -42,4 +42,20 @@ final class Links
     {
         return $this->config->baseUrl . $this->path($path);
     }
+
+    public function pagePath(string $slug): string
+    {
+        if (preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $slug) !== 1) {
+            throw new InvalidArgumentException('Invalid page slug.');
+        }
+
+        return $this->config->prettyUrls
+            ? $this->path('/' . $slug)
+            : $this->path('/index.php') . '?page=' . $slug;
+    }
+
+    public function pageUrl(string $slug): string
+    {
+        return $this->config->baseUrl . $this->pagePath($slug);
+    }
 }

@@ -9,6 +9,7 @@ use Segara\Content\Markdown;
 use Segara\Http\Response;
 use Segara\Media\MediaRepository;
 use Segara\Pages\PageRepository;
+use Segara\View\Links;
 
 final class RssController
 {
@@ -21,6 +22,7 @@ final class RssController
 
     public function feed(): Response
     {
+        $links = new Links($this->config);
         $xml = new Xml();
         $xml->stylesheet('rss-styles.xml');
         $xml->start('rss')->attribute('version', '2.0');
@@ -32,8 +34,9 @@ final class RssController
         foreach ($this->pages->listPublished(20) as $page) {
             $xml->start('item');
             $xml->element('title', $page['title']);
-            $xml->element('link', $this->url('/' . $page['slug']));
-            $xml->element('guid', $this->url('/' . $page['slug']));
+            $url = $links->pageUrl($page['slug']);
+            $xml->element('link', $url);
+            $xml->element('guid', $url);
             $pubDate = $this->pubDate($page['published_at']);
             if ($pubDate !== '') {
                 $xml->element('pubDate', $pubDate);

@@ -25,6 +25,7 @@ final class ConfigTest extends TestCase
 
             self::assertSame('https://www.example.test', $config->baseUrl);
             self::assertSame('', $config->basePath);
+            self::assertTrue($config->prettyUrls);
             self::assertSame('production', $config->environment);
             self::assertSame(1800, $config->sessionIdleTimeout);
             self::assertSame(28800, $config->sessionAbsoluteTimeout);
@@ -47,6 +48,7 @@ final class ConfigTest extends TestCase
         $config = Config::fromArray([
             'base_url' => 'http://localhost:8080',
             'base_path' => '/segara',
+            'pretty_urls' => false,
             'environment' => 'development',
             'session' => [
                 'idle_timeout' => 1800,
@@ -63,6 +65,7 @@ final class ConfigTest extends TestCase
 
         self::assertSame('http://localhost:8080', $config->baseUrl);
         self::assertSame('/segara', $config->basePath);
+        self::assertFalse($config->prettyUrls);
         self::assertSame(1800, $config->sessionIdleTimeout);
         self::assertSame(28800, $config->sessionAbsoluteTimeout);
         self::assertFalse($config->cacheEnabled);

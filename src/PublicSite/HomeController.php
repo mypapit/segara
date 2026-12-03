@@ -30,6 +30,7 @@ final class HomeController
             $page = $this->pages->getById($homepageId);
             if ($page !== null && $page['state'] === 'published') {
                 $html = $this->renderer->render($this->renderer->activeTheme(), 'page', [
+                    'isHome' => true,
                     'title' => $page['title'],
                     'body' => (new Markdown())->render($page['body_markdown']),
                     'csrfToken' => '',

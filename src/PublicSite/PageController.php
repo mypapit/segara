@@ -74,6 +74,7 @@ final class PageController
 
         $html = $this->renderer->render($this->renderer->activeTheme(), 'page', [
             'title' => $page['title'],
+            'page_slug' => $slug,
             'body' => $body,
             'csrfToken' => '',
             'challenge' => false,

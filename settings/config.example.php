@@ -6,6 +6,7 @@ declare(strict_types=1);
 return [
     'base_url' => 'http://localhost:8080',
     'base_path' => '',
+    'pretty_urls' => true, // false uses /index.php?page=slug for page links.
     'environment' => 'development',
     'session' => [
         'idle_timeout' => 1800,

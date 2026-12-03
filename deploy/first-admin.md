@@ -74,9 +74,8 @@ stop authenticating at the next request.
 
 1. Open Settings and check the canonical `base_url`. It is read-only in the
    panel, so a wrong value gets fixed in `settings/config.php`.
-2. Publish the first page, then run
-   `php bin/rebuild-public-files --public=/var/www/html/segara/public_html` so
-   `sitemap.xml`, `robots.txt`, and `llms.txt` list it.
+2. Publish the first page and verify that `/sitemap.xml` and `/llms.txt` list it.
+   `/robots.txt` should contain the sitemap URL.
 3. If the site stays LAN-only, an `htpasswd` layer in front of `admin.php` adds
    a gate before the Segara login. The commented block in
    `deploy/nginx-php-fpm.conf` shows the configuration.

@@ -23,7 +23,7 @@ final class Metadata
         private readonly string $siteName,
         private readonly string $language,
         private readonly ?string $description,
-        private readonly string $path,
+        private readonly string $canonical,
         private readonly string $schemaType,
         private readonly ?string $publishedAt,
         private readonly ?string $modifiedAt,
@@ -47,7 +47,13 @@ final class Metadata
         if (!is_string($path)) {
             throw new InvalidArgumentException('Metadata path must be a local URL path.');
         }
-        $links->path($path);
+        $canonical = $links->url($path);
+        if (isset($values['page_slug'])) {
+            if (!is_string($values['page_slug'])) {
+                throw new InvalidArgumentException('Metadata page slug must be a string.');
+            }
+            $canonical = $links->pageUrl($values['page_slug']);
+        }
 
         $description = self::optionalText($values, 'description', 1000);
         $publishedAt = self::optionalDate($values, 'published_at');
@@ -63,7 +69,7 @@ final class Metadata
             self::text($values, 'site_name', 'Segara', 300),
             self::validateLanguage($values['language'] ?? 'en'),
             $description,
-            $path,
+            $canonical,
             $schemaType,
             $publishedAt,
             $modifiedAt,
@@ -76,13 +82,14 @@ final class Metadata
 
     public static function admin(Config $config): self
     {
+        $links = new Links($config);
         return new self(
-            new Links($config),
+            $links,
             'Administration',
             'Segara',
             'en',
             null,
-            '/admin.php',
+            $links->url('/admin.php'),
             'WebPage',
             null,
             null,
@@ -115,7 +122,7 @@ final class Metadata
             'site_name' => $this->siteName,
             'language' => $this->language,
             'description' => $this->description,
-            'canonical' => $this->links->url($this->path),
+            'canonical' => $this->canonical,
             'schema_type' => $this->schemaType,
             'opengraph_type' => $this->schemaType === 'Article' ? 'article' : 'website',
             'published_at' => $this->publishedAt,
@@ -131,7 +138,7 @@ final class Metadata
     private function graph(): array
     {
         $siteUrl = $this->links->url();
-        $canonical = $this->links->url($this->path);
+        $canonical = $this->canonical;
         $graph = [[
             '@type' => 'WebSite',
             '@id' => $siteUrl . '#website',

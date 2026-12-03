@@ -61,12 +61,6 @@ Then, crucially, give the web server write access **after** the DB exists:
 sudo chown -R www-data:www-data "$DST/store" "$DST/uploads"
 ```
 
-Regenerate the public metadata:
-
-```sh
-cd "$DST" && php bin/rebuild-public-files --public="$DST/public_html"
-```
-
 ## 2. Self-signed certificate
 
 ```sh
@@ -99,6 +93,9 @@ Copy `deploy/nginx-php-fpm.conf` to
 - `root` → `/var/www/html/segara/public_html` (your renamed docroot)
 - `fastcgi_pass` → `/run/php/php8.4-fpm.sock` (confirm with
   `ls /run/php/`)
+
+Follow [pretty URLs and live indexes](pretty-urls.md) for the PHP setting and
+for upgrading a site that already has static metadata exports.
 
 **Important:** if Apache (or anything else) already owns port 80 on this
 machine, delete the `server { listen 80; ... }` block and serve HTTPS-only on
@@ -151,6 +148,9 @@ location ^~ /settings/ {
 curl -sk https://segara.lan/                    # 200, title "Segara"
 curl -sk https://segara.lan/admin.php?action=login   # 200
 curl -sk https://segara.lan/rss.xml             # 200
+curl -sk https://segara.lan/robots.txt          # 200, lists the sitemap
+curl -sk https://segara.lan/sitemap.xml         # 200
+curl -sk https://segara.lan/llms.txt            # 200
 curl -sk https://segara.lan/no-such-page        # 404
 curl -sk -o /dev/null -w '%{http_code}\n' https://segara.lan/store/segara.sqlite   # 404
 curl -sk -o /dev/null -w '%{http_code}\n' https://segara.lan/uploads/              # 404
