@@ -130,7 +130,7 @@ OPcache is the baseline. The optional file page cache is off by default, so a de
 | Storage | SQLite through PDO; no MySQL or Postgres, and no database server to run |
 | Transport | HTTPS in production |
 | Writable paths | `store/` and `uploads/`, owned by the web-server user |
-| Upload limit | 5 MiB per image; the nginx template sets `client_max_body_size 8m` |
+| Upload limit | 5 MiB per image, 10 MiB per import file; the nginx template sets `client_max_body_size 12m` |
 
 Confirm them in one step:
 

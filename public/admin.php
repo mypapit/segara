@@ -77,7 +77,31 @@ try {
     $messages = new MessageController($config, new MessageRepository($pdo), $admins, $session, new Csrf($session));
     $transfer = new TransferController($config, new PageRepository($pdo), $admins, $session, new Csrf($session));
     $dashboard = new DashboardController($config, new PageRepository($pdo), new MediaRepository($pdo), new MessageRepository($pdo), $admins, $session, new Csrf($session), new SettingsRepository($pdo));
-    $request = Request::fromGlobals();
+    // The body cap follows the action. Most admin forms are small, but the
+    // media upload accepts a 5 MiB image and the transfer import a 10 MiB WXR
+    // file; one 1 MiB cap for every route turned those uploads into a 500.
+    // Each upload cap leaves 1 MiB for multipart boundaries and form fields.
+    $maxBodyBytes = match ($action) {
+        'media-upload' => 6 * 1048576,
+        'transfer-import' => 11 * 1048576,
+        default => Request::DEFAULT_MAX_BODY_BYTES,
+    };
+    try {
+        $request = Request::fromGlobals($maxBodyBytes);
+    } catch (InvalidArgumentException $rejected) {
+        // An oversized or malformed request is a client error, not a server
+        // fault, so it gets a 4xx instead of a logged 500.
+        $tooLarge = str_contains($rejected->getMessage(), 'exceeds');
+        $response = (new Response(
+            $tooLarge ? 413 : 400,
+            SecurityHeaders::forConfig($config) + ['Content-Type' => 'text/plain; charset=UTF-8'],
+            $tooLarge
+                ? "The upload is too large. Images may be up to 5 MiB and import files up to 10 MiB.\n"
+                : "Bad request.\n",
+        ))->asSensitive();
+        $response->send();
+        return;
+    }
 
     /**
      * Unknown actions used to leave the operator on a three-word plain-text

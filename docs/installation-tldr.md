@@ -103,7 +103,7 @@ server {
 
     root  /var/www/html/segara/public_html;
     index index.php;
-    client_max_body_size 8m;
+    client_max_body_size 12m;
 
     location ~ ^/(?:robots\.txt|sitemap\.xml|llms\.txt|rss\.xml)$ {
         rewrite ^ /index.php last;
